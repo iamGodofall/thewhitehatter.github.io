@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AEGIS — The White Hatter | Agentic Cyber Defense</title>
+<meta name="description" content="AEGIS — the White Hatter: agentic white-hat security recon. This address serves the byte-verified page; nothing unverified ever serves.">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050907'/%3E%3Cpath d='M16 5l9 4v8c0 5.6-3.8 9.5-9 11-5.2-1.5-9-5.4-9-11V9l9-4z' fill='none' stroke='%2334d399' stroke-width='2'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#050907;--text:#eaf3ed;--muted:#93ac9d;--green:#34d399;--line:rgba(163,220,187,.14);--fm:ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--text);font-family:ui-sans-serif,system-ui,sans-serif;display:grid;place-items:center;min-height:100svh;padding:24px;-webkit-font-smoothing:antialiased}
+main{max-width:520px;width:100%;border:1px solid var(--line);border-radius:16px;padding:clamp(24px,6vw,36px);background:linear-gradient(180deg,rgba(13,23,18,.72),rgba(8,14,11,.72))}
+.eyebrow{font-family:var(--fm);font-size:11px;letter-spacing:.3em;color:var(--green);margin-bottom:14px}
+h1{font-size:clamp(22px,5vw,30px);line-height:1.1;letter-spacing:-.02em;margin-bottom:10px}
+p{color:var(--muted);font-size:15px;line-height:1.6}
+.state{font-family:var(--fm);font-size:12px;color:var(--muted);margin-top:16px;display:flex;align-items:center;gap:10px;min-height:18px}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--green);flex:none;animation:pulse 1.2s infinite}
+.dot.err{background:#f87171;animation:none}
+a{color:var(--green)}
+.foot{font-family:var(--fm);font-size:10px;letter-spacing:.14em;color:var(--muted);margin-top:18px;line-height:1.7}
+@keyframes pulse{50%{opacity:.25}}
+@media(prefers-reduced-motion:reduce){.dot{animation:none}}
+</style>
+</head>
+<body>
+<main>
+<p class="eyebrow">AEGIS · THE WHITE HATTER</p>
+<h1>Verifying the delivery.</h1>
+<p>Fetching the page and checking its SHA-256 before anything renders. Nothing unverified ever serves.</p>
+<div class="state"><span class="dot" aria-hidden="true"></span><span id="s" role="status" aria-live="polite">connecting</span></div>
+<p class="foot">Nothing showing? <a id="retry" href="">Reload this page</a></p>
+</main>
+<noscript><p class="foot">JavaScript is off — the verified page cannot be shown here.</p></noscript>
+<script>
+(async () => {
+  "use strict";
+  // PIN mirrors the sync manifest on the closed repo. Re-pin after every canary redeploy.
+  const MIRROR = "https://aegis-838w.zai-ai.site/";
+  const PAGE = MIRROR + "aegis-page.bin";
+  const PIN = { bytes: 422629, sha256: "174426fe1028895c869511b2bacec78a48da51e86ffad3c435b446a7f623a006" };
+
+  // On this channel the monthly tier stays on the invoice rail while the rail is
+  // a one-time PayPal.Me charge (it cannot bill monthly). A full checkout link
+  // (Stripe or other) pasted into the app's tier url wins and is left untouched.
+  const WATCH_TO = "mailto:landinwest@gmail.com?subject=AEGIS%20RETAINER%20-%20TIER%2003%20WATCH%20IT&body=ESTATE%20%28DOMAIN%29%3A%20%0A%0ATIER%3A%2003%20-%20WATCH%20IT%20-%20continuous%20surface%20watch%20%28from%20%2449%2Fmo%29%0ANOTES%3A%20%0A%0A-%20sent%20from%20the%20AEGIS%20engagement%20console.%20a%20human%20signs%20every%20send.";
+  const PATCH = `<script>document.addEventListener('DOMContentLoaded',function(){var b=document.querySelector('[data-pay="watch"]');if(!b)return;var h=b.getAttribute('href')||'';if(h.indexOf('paypal.me')===-1)return;b.setAttribute('href',${JSON.stringify(WATCH_TO)});b.removeAttribute('target');b.removeAttribute('rel');var l=b.querySelector('[data-pay-lbl]');if(l)l.textContent='invoice by email';});<\/script>`;
+
+  const $s = (m) => { const e = document.getElementById("s"); if (e) e.textContent = m; };
+  const toHex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+  const verified = async (bytes) => {
+    if (bytes.byteLength !== PIN.bytes) return false;
+    return toHex(await crypto.subtle.digest("SHA-256", bytes)) === PIN.sha256;
+  };
+
+  // No <base>: with one, every hash link on the page (#protocol, #pillars, ...)
+  // would resolve to the mirror and send visitors there. Instead, the relative
+  // references that belong to the mirror (link icons, CSS/JS image URLs, the
+  // /api endpoints) are made absolute — assets and calls still reach the
+  // mirror, links stay on this address.
+  const ROOT = MIRROR.slice(0, -1);
+  const absolutize = (h) => h
+    .replace(/(<link\b[^>]*?\bhref=")\//g, (m, p) => p + ROOT + "/")
+    .replace(/url\((["'])\//g, (m, q) => "url(" + q + ROOT + "/")
+    .replace(/(["'])\/api\//g, (m, q) => q + ROOT + "/api/")
+    .replace(/(["'])\/img\//g, (m, q) => q + ROOT + "/img/");
+
+  // OPSEC guard: no click on this address may ever leave for the mirror. An
+  // anchor whose href carries the mirror origin — baked in by a future page
+  // revision, or rebuilt later by the page's own scripts — is rewritten to its
+  // in-page fragment, and a capture-phase listener catches anything that slips
+  // back in after DOMContentLoaded. Fails safe: a guard hit keeps the visitor
+  // on this address instead of letting them follow the link out.
+  const GUARD = `<script>document.addEventListener('DOMContentLoaded',function(){
+    var O=${JSON.stringify(ROOT)},HOST=O.slice(O.indexOf('//')+2);
+    function tail(h){
+      var p=null,c;
+      if(h.indexOf(O)===0){c=h.charAt(O.length);if(c===''||c==='/'||c==='?'||c==='#')p=h.slice(O.length)}
+      else{var q='//'+HOST;if(h.indexOf(q)===0){c=h.charAt(q.length);if(c===''||c==='/'||c==='?'||c==='#')p=h.slice(q.length)}}
+      return p
+    }
+    function frag(h){var r=tail(h)||'';while(r.charAt(0)==='/')r=r.slice(1);var i=r.indexOf('#');return i>=0?r.slice(i):'#'}
+    Array.prototype.forEach.call(document.querySelectorAll('a[href]'),function(a){
+      var h=a.getAttribute('href')||'';
+      if(tail(h)!==null){a.setAttribute('href',frag(h));a.removeAttribute('target')}
+    });
+    document.addEventListener('click',function(e){
+      var t=e.target;
+      while(t&&t.tagName!=='A')t=t.parentElement;
+      if(!t)return;
+      var h=t.getAttribute('href')||'';
+      if(tail(h)!==null){e.preventDefault();e.stopPropagation();var f=frag(h);if(f==='#'){window.scrollTo(0,0)}else{window.location.hash=f}}
+    },true)
+  });<\/script>`;
+
+  const render = (html) => {
+    // The hero cue ("THE SHIELD SYSTEM") is hidden, not removed: the shield panel sits right below the hero.
+    const withHead = absolutize(html).replace(/<head(\s[^>]*)?>/i, (m, a) => "<head" + (a || "") + "><style>.hero-cue{display:none!important}</style>" + PATCH + GUARD);
+    document.open();
+    document.write(withHead);
+    document.close();
+  };
+  const bail = () => {
+    $s("could not verify — nothing was shown; reload to try again");
+    const d = document.querySelector(".dot");
+    if (d) d.classList.add("err");
+  };
+
+  try {
+    // document.open() is ignored while the loader document is still loading; the
+    // cached path resolves in milliseconds, so wait for load (bounded) before rendering.
+    if (document.readyState !== "complete") {
+      await Promise.race([new Promise((r) => window.addEventListener("load", r, { once: true })), new Promise((r) => setTimeout(r, 1500))]);
+    }
+    const key = "aegis-bridge:" + PIN.sha256;
+    let cached = null;
+    try { cached = localStorage.getItem(key); } catch (_) { /* storage unavailable — fetch instead */ }
+    if (cached) {
+      if (await verified(new TextEncoder().encode(cached))) { render(cached); return; }
+      try { localStorage.removeItem(key); } catch (_) { /* ignore */ }
+    }
+    $s("fetching the page");
+    const res = await fetch(PAGE, { cache: "no-store", credentials: "omit" });
+    if (!res.ok) throw new Error("mirror answered " + res.status);
+    const bytes = await res.arrayBuffer();
+    $s("checking SHA-256 before render");
+    if (!(await verified(bytes))) throw new Error("verification failed — refusing to serve");
+    const html = new TextDecoder("utf-8", { fatal: true }).decode(bytes);
+    try { localStorage.setItem(key, html); } catch (_) { /* cache is a courtesy, not a requirement */ }
+    render(html);
+  } catch (e) {
+    bail();
+  }
+})();
+</script>
+</body>
+</html>
